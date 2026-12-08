@@ -7,6 +7,10 @@ on:
         description: "Month to process (YYYY-MM)"
         required: true
         default: "2025-01"
+      site:
+        description: "Single site ID to test (e.g. HARV), or ALL for every site"
+        required: false
+        default: "ALL"
 
   schedule:
     - cron: "0 10 15 * *"
@@ -37,24 +41,30 @@ jobs:
           MONTH=${USER_MONTH:-$(date -d "$(date +%Y-%m-01) -1 month" +%Y-%m)}
           echo "month=$MONTH" >> $GITHUB_OUTPUT
 
-          # 2. Get Sites as JSON (Silencing all background noise)
-          SITES=$(Rscript --vanilla -e '
-            msg_sink <- tempfile()
-            f <- file(msg_sink, open = "wt")
-            sink(f, type = "message")
-            sink(f, type = "output")
+          # 2. Determine Site(s)
+          USER_SITE=$(echo "${{ github.event.inputs.site }}" | tr '[:lower:]' '[:upper:]' | xargs)
 
-            if (!require("jsonlite", quietly = TRUE)) {
-              install.packages("jsonlite", repos="https://cloud.r-project.org", quiet = TRUE)
-            }
+          if [ -n "$USER_SITE" ] && [ "$USER_SITE" != "ALL" ]; then
+            SITES="[\"$USER_SITE\"]"
+          else
+            SITES=$(Rscript --vanilla -e '
+              msg_sink <- tempfile()
+              f <- file(msg_sink, open = "wt")
+              sink(f, type = "message")
+              sink(f, type = "output")
 
-            d <- read.csv("https://raw.githubusercontent.com/eco4cast/neon4cast-targets/main/NEON_Field_Site_Metadata_20220412.csv")
-            terrestrial_sites <- as.character(d$field_site_id[d$terrestrial == 1])
+              if (!require("jsonlite", quietly = TRUE)) {
+                install.packages("jsonlite", repos="https://cloud.r-project.org", quiet = TRUE)
+              }
 
-            sink(type = "output")
-            sink(type = "message")
-            cat(jsonlite::toJSON(terrestrial_sites))
-          ')
+              d <- read.csv("https://raw.githubusercontent.com/eco4cast/neon4cast-targets/main/NEON_Field_Site_Metadata_20220412.csv")
+              terrestrial_sites <- as.character(d$field_site_id[d$terrestrial == 1])
+
+              sink(type = "output")
+              sink(type = "message")
+              cat(jsonlite::toJSON(terrestrial_sites))
+            ')
+          fi
 
           echo "sites=$SITES" >> $GITHUB_OUTPUT
 
