@@ -10,7 +10,7 @@ on:
 
   schedule:
     - cron: "0 10 15 * *"
-    
+
 permissions:
   contents: write
   pull-requests: write
@@ -47,15 +47,15 @@ jobs:
             if (!require("jsonlite", quietly = TRUE)) {
               install.packages("jsonlite", repos="https://cloud.r-project.org", quiet = TRUE)
             }
-            
+
             d <- read.csv("https://raw.githubusercontent.com/eco4cast/neon4cast-targets/main/NEON_Field_Site_Metadata_20220412.csv")
             terrestrial_sites <- as.character(d$field_site_id[d$terrestrial == 1])
-            
+
             sink(type = "output")
             sink(type = "message")
             cat(jsonlite::toJSON(terrestrial_sites))
           ')
-          
+
           echo "sites=$SITES" >> $GITHUB_OUTPUT
 
   process-site:
@@ -72,34 +72,22 @@ jobs:
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.5.0'
-          
+          use-public-rspm: true
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libgdal-dev libproj-dev libgeos-dev
 
-      - name: Cache R packages
-        uses: actions/cache@v3
-        with:
-          path: ~/.local/share/renv
-          key: ${{ runner.os }}-renv-${{ hashFiles('**/renv.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-renv-
-
-      - name: Restore R packages and Run
+      - name: Restore and cache renv packages
+        uses: r-lib/actions/setup-renv@v2
         env:
           GITHUB_PAT: ${{ secrets.PAT_TOKEN }}
+
+      - name: Run site processing
+        env:
           NEON_TOKEN: ${{ secrets.NEON_TOKEN }}
-        run: |
-          Rscript -e '
-            install.packages("renv", repos="https://cloud.r-project.org")
-            source("renv/activate.R")
-            renv::restore(packages = c("tidyverse", "neonUtilities","neonSoilFlux","zoo","remotes"), prompt = FALSE)
-            remotes::install_github("jmzobitz/neonSoilFlux",ref = "May26-revisions"); # Install test version
-            
-            args <- commandArgs(trailingOnly = TRUE)
-            source("scripts/process_single_site.R")
-          ' "${{ matrix.site }}" "${{ needs.determine-sites.outputs.month }}"
+        run: Rscript scripts/process_single_site.R "${{ matrix.site }}" "${{ needs.determine-sites.outputs.month }}"
 
       - name: Upload site artifacts
         if: always()
@@ -120,7 +108,6 @@ jobs:
           fetch-depth: 0
           ref: main
 
-      # Pull BEFORE generating any files
       - name: Prepare git
         run: |
           git config --global user.email "zobitz@augsburg.edu"
@@ -128,31 +115,19 @@ jobs:
           git pull --rebase origin main
 
       - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.5.0'
+          use-public-rspm: true
 
       - name: Install system dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libgdal-dev libproj-dev libgeos-dev
 
-      - name: Cache R packages
-        uses: actions/cache@v3
-        with:
-          path: ~/.local/share/renv
-          key: ${{ runner.os }}-renv-${{ hashFiles('**/renv.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-renv-
-
-      - name: Restore R packages and Run
+      - name: Restore and cache renv packages
+        uses: r-lib/actions/setup-renv@v2
         env:
           GITHUB_PAT: ${{ secrets.PAT_TOKEN }}
-
-        run: |
-          Rscript -e "
-            install.packages('renv', repos='https://cloud.r-project.org');
-            source('renv/activate.R');
-            renv::restore(packages = c('tidyverse','neonUtilities','neonSoilFlux','zoo'), prompt = FALSE);
-          "
-          
 
       - name: Download all site artifacts
         uses: actions/download-artifact@v4
@@ -166,7 +141,7 @@ jobs:
           mkdir -p data/drivers/neon data/targets/neon
           cp merged_outputs/soil_drivers-*.csv data/drivers/neon/ 2>/dev/null || true
           cp merged_outputs/forecast_prediction-*.csv data/targets/neon/ 2>/dev/null || true
-          
+
           MONTH="${{ needs.determine-sites.outputs.month }}"
           Rscript scripts/combine_month.R "$MONTH"
 
@@ -177,7 +152,6 @@ jobs:
 
           echo "Merged outputs directory:"
           ls -l merged_outputs || true
-
 
       - name: Commit combined results
         env:
@@ -191,4 +165,3 @@ jobs:
           else
             echo "No changes to commit."
           fi
-
