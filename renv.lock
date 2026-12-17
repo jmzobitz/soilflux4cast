@@ -4116,7 +4116,7 @@
       "RemoteUsername": "jmzobitz",
       "RemotePkgRef": "jmzobitz/neonSoilFlux@release-v5.0.0",
       "RemoteRef": "release-v5.0.0",
-      "RemoteSha": "645f984b3e2fe9899c5c1cccc3ec31f7e52f02d7",
+      "RemoteSha": "10c2a2db278c1addd9c53ee758aa6199080861be",
       "NeedsCompilation": "no",
       "Author": "John Zobitz [aut, cre] (ORCID: <https://orcid.org/0000-0002-1830-143X>), Edward Ayres [aut] (ORCID: <https://orcid.org/0000-0003-1846-1473>), Katie O'Rourke [ctb] (LinkedIn, <https://www.linkedin.com/in/katie-o-rourke-5a898b194/>), Zoey Werbin [ctb], Lajntxiag Lee [ctb], Ridwan Abdi [ctb] (LinkedIn, <https://www.linkedin.com/in/ridwaan-cabdi/>), Dijonë Mehmeti [ctb] (LinkedIn, <https://www.linkedin.com/in/dijon%C3%AB-mehmeti/>), Ly Xiong [ctb] (LinkedIn, <https://www.linkedin.com/in/ly-xiong-bb83ba1b2/>)",
       "Maintainer": "John Zobitz <zobitz@augsburg.edu>"
